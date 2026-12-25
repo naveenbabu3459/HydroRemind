@@ -2,6 +2,7 @@ package com.example.hydroremind
 
 import android.Manifest
 import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -13,6 +14,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.Spinner
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -30,12 +32,12 @@ import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var tabProfile: View
     private lateinit var tabHome: View
     private lateinit var tabHistory: View
-    private lateinit var tabSettings: View
+    private lateinit var navProfile: Button
     private lateinit var navHome: Button
     private lateinit var navHistory: Button
-    private lateinit var navSettings: Button
 
     private lateinit var tvGreeting: TextView
     private lateinit var tvDateTime: TextView
@@ -44,6 +46,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvHistoryTitle: TextView
     private lateinit var tvHistory: TextView
     private lateinit var tvUserLockNote: TextView
+    private lateinit var tvSleepWindow: TextView
     private lateinit var progressBar: ProgressBar
     private lateinit var etUsername: EditText
     private lateinit var spinnerProfile: Spinner
@@ -62,13 +65,12 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        // Views
+        tabProfile = findViewById(R.id.tab_profile)
         tabHome = findViewById(R.id.tab_home)
         tabHistory = findViewById(R.id.tab_history)
-        tabSettings = findViewById(R.id.tab_settings)
+        navProfile = findViewById(R.id.nav_profile)
         navHome = findViewById(R.id.nav_home)
         navHistory = findViewById(R.id.nav_history)
-        navSettings = findViewById(R.id.nav_settings)
 
         tvGreeting = findViewById(R.id.tv_greeting)
         tvDateTime = findViewById(R.id.tv_date_time)
@@ -77,6 +79,7 @@ class MainActivity : AppCompatActivity() {
         tvHistoryTitle = findViewById(R.id.tv_history_title)
         tvHistory = findViewById(R.id.tv_history)
         tvUserLockNote = findViewById(R.id.tv_user_lock_note)
+        tvSleepWindow = findViewById(R.id.tv_sleep_window)
         progressBar = findViewById(R.id.progress_water)
         etUsername = findViewById(R.id.et_username)
         spinnerProfile = findViewById(R.id.spinner_profile)
@@ -88,31 +91,34 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Auto-delete entries older than 30 days
+        // Keep max 30 days of local data
         pruneOldData()
 
-        // Tab Switching
-        navHome.setOnClickListener { switchTab(0) }
-        navHistory.setOnClickListener { switchTab(1) }
-        navSettings.setOnClickListener { switchTab(2) }
+        // Tab Navigation (0 = Profile, 1 = Home, 2 = History)
+        navProfile.setOnClickListener { switchTab(0) }
+        navHome.setOnClickListener { switchTab(1) }
+        navHistory.setOnClickListener { switchTab(2) }
 
         val prefs = getSharedPreferences("hydro_prefs", Context.MODE_PRIVATE)
 
-        // Single-user locked name check
+        // Single-user lock check
         val savedName = prefs.getString("username", "") ?: ""
         if (savedName.isNotEmpty()) {
             etUsername.setText(savedName)
             etUsername.isEnabled = false
             etUsername.setTextColor(Color.parseColor("#B3B3B3"))
             tvUserLockNote.text = "Username locked to $savedName (single-user device)."
+            switchTab(1) // Returning user lands smoothly on Home
+        } else {
+            switchTab(0) // First-time user starts on Profile
         }
 
-        // Profile spinner
+        // Profile Goal Spinner
         spinnerProfile.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, profileLabels)
         val savedProfileIdx = prefs.getInt("profile_idx", 0).coerceIn(0, profileGoals.lastIndex)
         spinnerProfile.setSelection(savedProfileIdx)
 
-        // Interval spinner (Default: 60 min / 1 hr)
+        // Reminder Interval Spinner (Default: 1 hour)
         val intervalLabels = intervals.map { if (it == 60) "Every 1 hour (Default)" else "Every $it minutes" }
         spinnerInterval.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, intervalLabels)
         val savedInterval = prefs.getInt("interval_min", 60)
@@ -137,30 +143,36 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Saved! Daily goal: ${profileGoals[idx]} mL", Toast.LENGTH_SHORT).show()
             updateUI()
             WaterWidget.updateAllWidgets(this)
+            switchTab(1)
         }
 
-        // Quick Add Buttons
-        findViewById<Button>(R.id.btn_150).setOnClickListener { addWater(150) }
-        findViewById<Button>(R.id.btn_250).setOnClickListener { addWater(250) }
-        findViewById<Button>(R.id.btn_500).setOnClickListener { addWater(500) }
-
-        // History Date Picker
-        findViewById<Button>(R.id.btn_pick_date).setOnClickListener {
-            DatePickerDialog(
-                this,
-                { _, year, month, day ->
-                    calendar.set(Calendar.YEAR, year)
-                    calendar.set(Calendar.MONTH, month)
-                    calendar.set(Calendar.DAY_OF_MONTH, day)
-                    updateUI()
-                },
-                calendar.get(Calendar.YEAR),
-                calendar.get(Calendar.MONTH),
-                calendar.get(Calendar.DAY_OF_MONTH)
-            ).show()
+        // Sleep Mode Controls
+        val switchSleep = findViewById<Switch>(R.id.switch_sleep)
+        switchSleep.isChecked = prefs.getBoolean("sleep_enabled", true)
+        switchSleep.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean("sleep_enabled", isChecked).apply()
+            updateUI()
         }
 
-        // Update Reminder Interval
+        findViewById<Button>(R.id.btn_sleep_start).setOnClickListener {
+            val h = prefs.getInt("sleep_start_hour", 22)
+            val m = prefs.getInt("sleep_start_min", 30)
+            TimePickerDialog(this, { _, hour, minute ->
+                prefs.edit().putInt("sleep_start_hour", hour).putInt("sleep_start_min", minute).apply()
+                updateUI()
+            }, h, m, false).show()
+        }
+
+        findViewById<Button>(R.id.btn_sleep_end).setOnClickListener {
+            val h = prefs.getInt("sleep_end_hour", 6)
+            val m = prefs.getInt("sleep_end_min", 30)
+            TimePickerDialog(this, { _, hour, minute ->
+                prefs.edit().putInt("sleep_end_hour", hour).putInt("sleep_end_min", minute).apply()
+                updateUI()
+            }, h, m, false).show()
+        }
+
+        // Reminder Schedule Update
         findViewById<Button>(R.id.btn_save_schedule).setOnClickListener {
             val selectedMin = intervals[spinnerInterval.selectedItemPosition]
             prefs.edit().putInt("interval_min", selectedMin).apply()
@@ -180,11 +192,32 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Trial alarm set for 5 minutes from now.", Toast.LENGTH_LONG).show()
         }
 
-        // Reset Selected Day
+        // Quick Add & Undo
+        findViewById<Button>(R.id.btn_150).setOnClickListener { addWater(150) }
+        findViewById<Button>(R.id.btn_250).setOnClickListener { addWater(250) }
+        findViewById<Button>(R.id.btn_500).setOnClickListener { addWater(500) }
+        findViewById<Button>(R.id.btn_undo).setOnClickListener { undoLastWater() }
+
+        // History Controls
+        findViewById<Button>(R.id.btn_pick_date).setOnClickListener {
+            DatePickerDialog(
+                this,
+                { _, year, month, day ->
+                    calendar.set(Calendar.YEAR, year)
+                    calendar.set(Calendar.MONTH, month)
+                    calendar.set(Calendar.DAY_OF_MONTH, day)
+                    updateUI()
+                },
+                calendar.get(Calendar.YEAR),
+                calendar.get(Calendar.MONTH),
+                calendar.get(Calendar.DAY_OF_MONTH)
+            ).show()
+        }
+
         findViewById<Button>(R.id.btn_reset).setOnClickListener {
             val key = getSelectedDateKey()
             prefs.edit().putInt("consumed_$key", 0).putString("log_$key", "").apply()
-            if (key == getTodayKey()) prefs.edit().putInt("consumed_ml", 0).apply()
+            if (key == getTodayKey()) prefs.edit().putInt("consumed_ml", 0).putInt("last_added_ml", 0).apply()
             updateUI()
             WaterWidget.updateAllWidgets(this)
         }
@@ -199,15 +232,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun switchTab(index: Int) {
-        tabHome.visibility = if (index == 0) View.VISIBLE else View.GONE
-        tabHistory.visibility = if (index == 1) View.VISIBLE else View.GONE
-        tabSettings.visibility = if (index == 2) View.VISIBLE else View.GONE
+        tabProfile.visibility = if (index == 0) View.VISIBLE else View.GONE
+        tabHome.visibility = if (index == 1) View.VISIBLE else View.GONE
+        tabHistory.visibility = if (index == 2) View.VISIBLE else View.GONE
 
         val active = Color.parseColor("#1DB954")
         val inactive = Color.parseColor("#737373")
-        navHome.setTextColor(if (index == 0) active else inactive)
-        navHistory.setTextColor(if (index == 1) active else inactive)
-        navSettings.setTextColor(if (index == 2) active else inactive)
+        navProfile.setTextColor(if (index == 0) active else inactive)
+        navHome.setTextColor(if (index == 1) active else inactive)
+        navHistory.setTextColor(if (index == 2) active else inactive)
     }
 
     private fun pruneOldData() {
@@ -221,9 +254,7 @@ class MainActivity : AppCompatActivity() {
                 if (datePart != "ml") {
                     try {
                         val entryDate = fmt.parse(datePart)
-                        if (entryDate != null && entryDate.before(cutoff)) {
-                            editor.remove(key)
-                        }
+                        if (entryDate != null && entryDate.before(cutoff)) editor.remove(key)
                     } catch (_: Exception) {
                     }
                 }
@@ -231,12 +262,6 @@ class MainActivity : AppCompatActivity() {
         }
         editor.apply()
     }
-
-    private fun getSelectedDateKey(): String =
-        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(calendar.time)
-
-    private fun getTodayKey(): String =
-        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
     private fun addWater(amount: Int) {
         val prefs = getSharedPreferences("hydro_prefs", Context.MODE_PRIVATE)
@@ -250,10 +275,35 @@ class MainActivity : AppCompatActivity() {
         prefs.edit()
             .putInt("consumed_$key", updated)
             .putInt("consumed_ml", updated)
+            .putInt("last_added_ml", amount)
             .putString("log_$key", newLog)
             .apply()
 
         calendar.time = Date()
+        updateUI()
+        WaterWidget.updateAllWidgets(this)
+    }
+
+    private fun undoLastWater() {
+        val prefs = getSharedPreferences("hydro_prefs", Context.MODE_PRIVATE)
+        val last = prefs.getInt("last_added_ml", 0)
+        if (last <= 0) {
+            Toast.makeText(this, "Nothing to undo", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val key = getTodayKey()
+        val updated = (prefs.getInt("consumed_$key", 0) - last).coerceAtLeast(0)
+        val existingLog = prefs.getString("log_$key", "") ?: ""
+        val newLog = existingLog.lines().drop(1).joinToString("\n")
+
+        prefs.edit()
+            .putInt("consumed_$key", updated)
+            .putInt("consumed_ml", updated)
+            .putInt("last_added_ml", 0)
+            .putString("log_$key", newLog)
+            .apply()
+
+        Toast.makeText(this, "Undid last +$last mL", Toast.LENGTH_SHORT).show()
         updateUI()
         WaterWidget.updateAllWidgets(this)
     }
@@ -264,6 +314,20 @@ class MainActivity : AppCompatActivity() {
             TimeUnit.MINUTES
         ).build()
         WorkManager.getInstance(this).enqueueUniquePeriodicWork("HydrationTimer", policy, request)
+    }
+
+    private fun getSelectedDateKey(): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(calendar.time)
+
+    private fun getTodayKey(): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+    private fun formatTime(hour: Int, minute: Int): String {
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
+        }
+        return SimpleDateFormat("hh:mm a", Locale.getDefault()).format(cal.time)
     }
 
     private fun updateUI() {
@@ -284,6 +348,17 @@ class MainActivity : AppCompatActivity() {
         progressBar.max = goalMl
         progressBar.progress = todayConsumed.coerceAtMost(goalMl)
         tvPercent.text = "$percent% of daily goal • ~$glasses glasses (250 mL)"
+
+        val sleepOn = prefs.getBoolean("sleep_enabled", true)
+        val sH = prefs.getInt("sleep_start_hour", 22)
+        val sM = prefs.getInt("sleep_start_min", 30)
+        val eH = prefs.getInt("sleep_end_hour", 6)
+        val eM = prefs.getInt("sleep_end_min", 30)
+        tvSleepWindow.text = if (sleepOn) {
+            "Sleep: ${formatTime(sH, sM)} – ${formatTime(eH, eM)}"
+        } else {
+            "Sleep Mode: Off (alarms run 24/7)"
+        }
 
         val selectedKey = getSelectedDateKey()
         val selectedDateDisplay = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(calendar.time)
