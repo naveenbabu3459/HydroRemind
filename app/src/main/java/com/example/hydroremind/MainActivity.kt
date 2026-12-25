@@ -8,10 +8,12 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.Spinner
 import android.widget.Switch
@@ -49,8 +51,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvSleepWindow: TextView
     private lateinit var progressBar: ProgressBar
     private lateinit var etUsername: EditText
+    private lateinit var etCustomMl: EditText
     private lateinit var spinnerProfile: Spinner
     private lateinit var spinnerInterval: Spinner
+    private lateinit var chartContainer: LinearLayout
 
     private val intervals = listOf(15, 30, 45, 60, 90, 120)
     private val profileLabels = listOf(
@@ -82,8 +86,10 @@ class MainActivity : AppCompatActivity() {
         tvSleepWindow = findViewById(R.id.tv_sleep_window)
         progressBar = findViewById(R.id.progress_water)
         etUsername = findViewById(R.id.et_username)
+        etCustomMl = findViewById(R.id.et_custom_ml)
         spinnerProfile = findViewById(R.id.spinner_profile)
         spinnerInterval = findViewById(R.id.spinner_interval)
+        chartContainer = findViewById(R.id.chart_container)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -108,9 +114,9 @@ class MainActivity : AppCompatActivity() {
             etUsername.isEnabled = false
             etUsername.setTextColor(Color.parseColor("#B3B3B3"))
             tvUserLockNote.text = "Username locked to $savedName (single-user device)."
-            switchTab(1) // Returning user lands smoothly on Home
+            switchTab(1)
         } else {
-            switchTab(0) // First-time user starts on Profile
+            switchTab(0)
         }
 
         // Profile Goal Spinner
@@ -192,10 +198,19 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Trial alarm set for 5 minutes from now.", Toast.LENGTH_LONG).show()
         }
 
-        // Quick Add & Undo
+        // Quick Add, Custom Add & Undo
         findViewById<Button>(R.id.btn_150).setOnClickListener { addWater(150) }
         findViewById<Button>(R.id.btn_250).setOnClickListener { addWater(250) }
         findViewById<Button>(R.id.btn_500).setOnClickListener { addWater(500) }
+        findViewById<Button>(R.id.btn_add_custom).setOnClickListener {
+            val customVal = etCustomMl.text.toString().trim().toIntOrNull()
+            if (customVal == null || customVal <= 0 || customVal > 5000) {
+                Toast.makeText(this, "Enter an amount between 1 and 5000 mL", Toast.LENGTH_SHORT).show()
+            } else {
+                addWater(customVal)
+                etCustomMl.text.clear()
+            }
+        }
         findViewById<Button>(R.id.btn_undo).setOnClickListener { undoLastWater() }
 
         // History Controls
@@ -241,6 +256,54 @@ class MainActivity : AppCompatActivity() {
         navProfile.setTextColor(if (index == 0) active else inactive)
         navHome.setTextColor(if (index == 1) active else inactive)
         navHistory.setTextColor(if (index == 2) active else inactive)
+    }
+
+    private fun renderWeeklyChart(goalMl: Int) {
+        chartContainer.removeAllViews()
+        val prefs = getSharedPreferences("hydro_prefs", Context.MODE_PRIVATE)
+        val keyFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val dayFmt = SimpleDateFormat("EEE", Locale.getDefault())
+        val density = resources.displayMetrics.density
+        val maxBarPx = (100 * density).toInt()
+
+        for (daysAgo in 6 downTo 0) {
+            val cal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -daysAgo) }
+            val key = keyFmt.format(cal.time)
+            val consumed = prefs.getInt("consumed_$key", 0)
+            val ratio = (consumed.toFloat() / goalMl.coerceAtLeast(1)).coerceIn(0f, 1f)
+            val barHeightPx = (ratio * maxBarPx).toInt().coerceAtLeast((6 * density).toInt())
+
+            val column = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+            }
+
+            val bar = View(this).apply {
+                val widthPx = (22 * density).toInt()
+                layoutParams = LinearLayout.LayoutParams(widthPx, barHeightPx).apply {
+                    bottomMargin = (6 * density).toInt()
+                }
+                setBackgroundColor(
+                    when {
+                        consumed >= goalMl -> Color.parseColor("#1DB954")
+                        consumed > 0 -> Color.parseColor("#167938")
+                        else -> Color.parseColor("#2A2F2C")
+                    }
+                )
+            }
+
+            val label = TextView(this).apply {
+                text = if (daysAgo == 0) "Today" else dayFmt.format(cal.time).take(3)
+                setTextColor(if (daysAgo == 0) Color.WHITE else Color.parseColor("#B3B3B3"))
+                textSize = 10f
+                gravity = Gravity.CENTER
+            }
+
+            column.addView(bar)
+            column.addView(label)
+            chartContainer.addView(column)
+        }
     }
 
     private fun pruneOldData() {
@@ -365,5 +428,7 @@ class MainActivity : AppCompatActivity() {
         tvHistoryTitle.text = "Log for $selectedDateDisplay"
         val log = prefs.getString("log_$selectedKey", "") ?: ""
         tvHistory.text = if (log.isEmpty()) "No entries logged for this date." else log
+
+        renderWeeklyChart(goalMl)
     }
 }
