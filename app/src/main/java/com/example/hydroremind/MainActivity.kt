@@ -2,11 +2,12 @@ package com.example.hydroremind
 
 import android.Manifest
 import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
@@ -29,44 +30,53 @@ import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var tabHome: View
+    private lateinit var tabHistory: View
+    private lateinit var tabSettings: View
+    private lateinit var navHome: Button
+    private lateinit var navHistory: Button
+    private lateinit var navSettings: Button
+
     private lateinit var tvGreeting: TextView
     private lateinit var tvDateTime: TextView
-    private lateinit var tvTrackerTitle: TextView
     private lateinit var tvStatus: TextView
     private lateinit var tvPercent: TextView
+    private lateinit var tvHistoryTitle: TextView
     private lateinit var tvHistory: TextView
-    private lateinit var tvGuidelineNote: TextView
+    private lateinit var tvUserLockNote: TextView
     private lateinit var progressBar: ProgressBar
     private lateinit var etUsername: EditText
     private lateinit var spinnerProfile: Spinner
     private lateinit var spinnerInterval: Spinner
 
-    private val intervals = listOf(15, 30, 45, 60, 90)
+    private val intervals = listOf(15, 30, 45, 60, 90, 120)
     private val profileLabels = listOf(
         "Indian Adult (Men) — 3000 mL",
         "Indian Adult (Women) — 2500 mL",
         "Hot Weather / Heavy Work — 4500 mL"
     )
     private val profileGoals = listOf(3000, 2500, 4500)
-    private val profileNotes = listOf(
-        "ICMR-NIN: 2.5–3 L plain water (total fluids ~3.2–3.7 L/day for men).",
-        "ICMR-NIN: 2.5–3 L plain water (total fluids ~2.1–2.7 L/day for women).",
-        "Hot/coastal climates or heavy physical work: ~4–5+ L/day recommended."
-    )
-
     private val calendar = Calendar.getInstance()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        // Views
+        tabHome = findViewById(R.id.tab_home)
+        tabHistory = findViewById(R.id.tab_history)
+        tabSettings = findViewById(R.id.tab_settings)
+        navHome = findViewById(R.id.nav_home)
+        navHistory = findViewById(R.id.nav_history)
+        navSettings = findViewById(R.id.nav_settings)
+
         tvGreeting = findViewById(R.id.tv_greeting)
         tvDateTime = findViewById(R.id.tv_date_time)
-        tvTrackerTitle = findViewById(R.id.tv_tracker_title)
         tvStatus = findViewById(R.id.tv_status)
         tvPercent = findViewById(R.id.tv_percent)
+        tvHistoryTitle = findViewById(R.id.tv_history_title)
         tvHistory = findViewById(R.id.tv_history)
-        tvGuidelineNote = findViewById(R.id.tv_guideline_note)
+        tvUserLockNote = findViewById(R.id.tv_user_lock_note)
         progressBar = findViewById(R.id.progress_water)
         etUsername = findViewById(R.id.et_username)
         spinnerProfile = findViewById(R.id.spinner_profile)
@@ -78,41 +88,63 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // Auto-delete entries older than 30 days
+        pruneOldData()
+
+        // Tab Switching
+        navHome.setOnClickListener { switchTab(0) }
+        navHistory.setOnClickListener { switchTab(1) }
+        navSettings.setOnClickListener { switchTab(2) }
+
         val prefs = getSharedPreferences("hydro_prefs", Context.MODE_PRIVATE)
 
-        // Setup profile spinner
+        // Single-user locked name check
+        val savedName = prefs.getString("username", "") ?: ""
+        if (savedName.isNotEmpty()) {
+            etUsername.setText(savedName)
+            etUsername.isEnabled = false
+            etUsername.setTextColor(Color.parseColor("#B3B3B3"))
+            tvUserLockNote.text = "Username locked to $savedName (single-user device)."
+        }
+
+        // Profile spinner
         spinnerProfile.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, profileLabels)
         val savedProfileIdx = prefs.getInt("profile_idx", 0).coerceIn(0, profileGoals.lastIndex)
         spinnerProfile.setSelection(savedProfileIdx)
-        etUsername.setText(prefs.getString("username", "") ?: "")
 
-        // Setup interval spinner
-        val intervalLabels = intervals.map { "Every $it minutes" }
+        // Interval spinner (Default: 60 min / 1 hr)
+        val intervalLabels = intervals.map { if (it == 60) "Every 1 hour (Default)" else "Every $it minutes" }
         spinnerInterval.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, intervalLabels)
         val savedInterval = prefs.getInt("interval_min", 60)
-        val savedIntervalIdx = intervals.indexOf(savedInterval).takeIf { it >= 0 } ?: 3
-        spinnerInterval.setSelection(savedIntervalIdx)
+        spinnerInterval.setSelection(intervals.indexOf(savedInterval).takeIf { it >= 0 } ?: 3)
 
-        // Save profile & goal
+        // Save Profile & Lock Username
         findViewById<Button>(R.id.btn_save_profile).setOnClickListener {
-            val name = etUsername.text.toString().trim()
+            val editor = prefs.edit()
+            if (prefs.getString("username", "").isNullOrEmpty()) {
+                val entered = etUsername.text.toString().trim()
+                if (entered.isEmpty()) {
+                    Toast.makeText(this, "Please enter a username first", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                editor.putString("username", entered)
+                etUsername.isEnabled = false
+                etUsername.setTextColor(Color.parseColor("#B3B3B3"))
+                tvUserLockNote.text = "Username locked to $entered (single-user device)."
+            }
             val idx = spinnerProfile.selectedItemPosition
-            prefs.edit()
-                .putString("username", name)
-                .putInt("profile_idx", idx)
-                .putInt("goal_ml", profileGoals[idx])
-                .apply()
-            Toast.makeText(this, "Goal updated to ${profileGoals[idx]} mL", Toast.LENGTH_SHORT).show()
+            editor.putInt("profile_idx", idx).putInt("goal_ml", profileGoals[idx]).apply()
+            Toast.makeText(this, "Saved! Daily goal: ${profileGoals[idx]} mL", Toast.LENGTH_SHORT).show()
             updateUI()
             WaterWidget.updateAllWidgets(this)
         }
 
-        // Quick log buttons
+        // Quick Add Buttons
         findViewById<Button>(R.id.btn_150).setOnClickListener { addWater(150) }
         findViewById<Button>(R.id.btn_250).setOnClickListener { addWater(250) }
         findViewById<Button>(R.id.btn_500).setOnClickListener { addWater(500) }
 
-        // Date picker (switches daily tracking view)
+        // History Date Picker
         findViewById<Button>(R.id.btn_pick_date).setOnClickListener {
             DatePickerDialog(
                 this,
@@ -128,60 +160,31 @@ class MainActivity : AppCompatActivity() {
             ).show()
         }
 
-        // Time picker
-        findViewById<Button>(R.id.btn_pick_time).setOnClickListener {
-            TimePickerDialog(
-                this,
-                { _, hour, minute ->
-                    calendar.set(Calendar.HOUR_OF_DAY, hour)
-                    calendar.set(Calendar.MINUTE, minute)
-                    prefs.edit().putLong("schedule_time_ms", calendar.timeInMillis).apply()
-                    updateUI()
-                },
-                calendar.get(Calendar.HOUR_OF_DAY),
-                calendar.get(Calendar.MINUTE),
-                false
-            ).show()
-        }
-
-        // Apply reminder schedule
+        // Update Reminder Interval
         findViewById<Button>(R.id.btn_save_schedule).setOnClickListener {
             val selectedMin = intervals[spinnerInterval.selectedItemPosition]
             prefs.edit().putInt("interval_min", selectedMin).apply()
-            scheduleReminder(selectedMin)
-            Toast.makeText(this, "Reminder set: every $selectedMin min", Toast.LENGTH_SHORT).show()
+            scheduleReminder(selectedMin, ExistingPeriodicWorkPolicy.UPDATE)
+            Toast.makeText(this, "Reminder updated: every $selectedMin min", Toast.LENGTH_SHORT).show()
             updateUI()
         }
 
-        // One-time 5-minute trial alarm
+        // 5-Minute Trial Alarm
         findViewById<Button>(R.id.btn_trial_5min).setOnClickListener {
-            val inputData = Data.Builder()
-                .putBoolean("is_trial", true)
-                .build()
-
-            val trialRequest = OneTimeWorkRequestBuilder<WaterWorker>()
+            val data = Data.Builder().putBoolean("is_trial", true).build()
+            val trial = OneTimeWorkRequestBuilder<WaterWorker>()
                 .setInitialDelay(5, TimeUnit.MINUTES)
-                .setInputData(inputData)
+                .setInputData(data)
                 .build()
-
-            WorkManager.getInstance(this).enqueue(trialRequest)
-            Toast.makeText(
-                this,
-                "Trial alarm set! You'll get a popup in 5 minutes.",
-                Toast.LENGTH_LONG
-            ).show()
+            WorkManager.getInstance(this).enqueue(trial)
+            Toast.makeText(this, "Trial alarm set for 5 minutes from now.", Toast.LENGTH_LONG).show()
         }
 
-        // Reset selected day
+        // Reset Selected Day
         findViewById<Button>(R.id.btn_reset).setOnClickListener {
-            val dateKey = getSelectedDateKey()
-            prefs.edit()
-                .putInt("consumed_$dateKey", 0)
-                .putString("log_$dateKey", "")
-                .apply()
-            if (dateKey == getTodayKey()) {
-                prefs.edit().putInt("consumed_ml", 0).apply()
-            }
+            val key = getSelectedDateKey()
+            prefs.edit().putInt("consumed_$key", 0).putString("log_$key", "").apply()
+            if (key == getTodayKey()) prefs.edit().putInt("consumed_ml", 0).apply()
             updateUI()
             WaterWidget.updateAllWidgets(this)
         }
@@ -195,6 +198,40 @@ class MainActivity : AppCompatActivity() {
         updateUI()
     }
 
+    private fun switchTab(index: Int) {
+        tabHome.visibility = if (index == 0) View.VISIBLE else View.GONE
+        tabHistory.visibility = if (index == 1) View.VISIBLE else View.GONE
+        tabSettings.visibility = if (index == 2) View.VISIBLE else View.GONE
+
+        val active = Color.parseColor("#1DB954")
+        val inactive = Color.parseColor("#737373")
+        navHome.setTextColor(if (index == 0) active else inactive)
+        navHistory.setTextColor(if (index == 1) active else inactive)
+        navSettings.setTextColor(if (index == 2) active else inactive)
+    }
+
+    private fun pruneOldData() {
+        val prefs = getSharedPreferences("hydro_prefs", Context.MODE_PRIVATE)
+        val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val cutoff = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -30) }.time
+        val editor = prefs.edit()
+        for (key in prefs.all.keys) {
+            if (key.startsWith("consumed_") || key.startsWith("log_")) {
+                val datePart = key.substringAfter("_")
+                if (datePart != "ml") {
+                    try {
+                        val entryDate = fmt.parse(datePart)
+                        if (entryDate != null && entryDate.before(cutoff)) {
+                            editor.remove(key)
+                        }
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+        }
+        editor.apply()
+    }
+
     private fun getSelectedDateKey(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(calendar.time)
 
@@ -203,69 +240,55 @@ class MainActivity : AppCompatActivity() {
 
     private fun addWater(amount: Int) {
         val prefs = getSharedPreferences("hydro_prefs", Context.MODE_PRIVATE)
-        val dateKey = getSelectedDateKey()
-        val updated = prefs.getInt("consumed_$dateKey", 0) + amount
-
+        val key = getTodayKey()
+        val updated = prefs.getInt("consumed_$key", 0) + amount
         val timeFmt = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
-        val existingLog = prefs.getString("log_$dateKey", "") ?: ""
-        val newEntry = "• $timeFmt — +$amount mL"
-        val updatedLog = if (existingLog.isEmpty()) newEntry else "$newEntry\n$existingLog"
+        val existingLog = prefs.getString("log_$key", "") ?: ""
+        val entry = "• $timeFmt — +$amount mL"
+        val newLog = if (existingLog.isEmpty()) entry else "$entry\n$existingLog"
 
-        val editor = prefs.edit()
-            .putInt("consumed_$dateKey", updated)
-            .putString("log_$dateKey", updatedLog)
+        prefs.edit()
+            .putInt("consumed_$key", updated)
+            .putInt("consumed_ml", updated)
+            .putString("log_$key", newLog)
+            .apply()
 
-        if (dateKey == getTodayKey()) {
-            editor.putInt("consumed_ml", updated)
-        }
-        editor.apply()
-
+        calendar.time = Date()
         updateUI()
         WaterWidget.updateAllWidgets(this)
     }
 
-    private fun scheduleReminder(
-        intervalMinutes: Int,
-        policy: ExistingPeriodicWorkPolicy = ExistingPeriodicWorkPolicy.UPDATE
-    ) {
+    private fun scheduleReminder(intervalMinutes: Int, policy: ExistingPeriodicWorkPolicy) {
         val request = PeriodicWorkRequestBuilder<WaterWorker>(
             intervalMinutes.toLong(),
             TimeUnit.MINUTES
         ).build()
-
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "HydrationTimer",
-            policy,
-            request
-        )
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork("HydrationTimer", policy, request)
     }
 
     private fun updateUI() {
         val prefs = getSharedPreferences("hydro_prefs", Context.MODE_PRIVATE)
         val name = prefs.getString("username", "") ?: ""
-        val profileIdx = prefs.getInt("profile_idx", 0).coerceIn(0, profileGoals.lastIndex)
-        val goalMl = prefs.getInt("goal_ml", profileGoals[profileIdx])
-
-        tvGreeting.text = if (name.isNotEmpty()) "Hi, $name" else "HydroRemind"
-        tvGuidelineNote.text = profileNotes[profileIdx]
-
-        val dateKey = getSelectedDateKey()
-        val consumed = prefs.getInt("consumed_$dateKey", 0)
-        val percent = ((consumed.toFloat() / goalMl) * 100).toInt().coerceAtMost(100)
-        val glasses = consumed / 250
-
-        val dateDisplay = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(calendar.time)
-        val timeDisplay = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(calendar.time)
+        val goalMl = prefs.getInt("goal_ml", 3000)
         val interval = prefs.getInt("interval_min", 60)
 
-        tvTrackerTitle.text = if (dateKey == getTodayKey()) "Today's Hydration ($dateDisplay)" else "Tracker ($dateDisplay)"
-        tvStatus.text = "$consumed / $goalMl mL"
-        progressBar.max = goalMl
-        progressBar.progress = consumed.coerceAtMost(goalMl)
-        tvPercent.text = "$percent% of goal • ~$glasses glasses (250 mL)"
-        tvDateTime.text = "$dateDisplay  •  Start: $timeDisplay  •  Every ${interval}m"
+        tvGreeting.text = if (name.isNotEmpty()) "Hi, $name" else "HydroRemind"
 
-        val log = prefs.getString("log_$dateKey", "") ?: ""
+        val todayKey = getTodayKey()
+        val todayConsumed = prefs.getInt("consumed_$todayKey", 0)
+        val percent = ((todayConsumed.toFloat() / goalMl) * 100).toInt().coerceAtMost(100)
+        val glasses = todayConsumed / 250
+
+        tvDateTime.text = "${SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date())} • Every ${interval}m"
+        tvStatus.text = "$todayConsumed / $goalMl mL"
+        progressBar.max = goalMl
+        progressBar.progress = todayConsumed.coerceAtMost(goalMl)
+        tvPercent.text = "$percent% of daily goal • ~$glasses glasses (250 mL)"
+
+        val selectedKey = getSelectedDateKey()
+        val selectedDateDisplay = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(calendar.time)
+        tvHistoryTitle.text = "Log for $selectedDateDisplay"
+        val log = prefs.getString("log_$selectedKey", "") ?: ""
         tvHistory.text = if (log.isEmpty()) "No entries logged for this date." else log
     }
 }
