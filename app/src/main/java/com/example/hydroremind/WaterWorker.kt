@@ -25,9 +25,10 @@ class WaterWorker(context: Context, params: WorkerParameters) : Worker(context, 
     }
 
     private fun showAlarmPopup(isTrial: Boolean) {
-        val channelId = "water_alarm_channel"
+        val channelId = "water_alarm_fullscreen_channel"
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val audioAttr = AudioAttributes.Builder()
@@ -37,27 +38,17 @@ class WaterWorker(context: Context, params: WorkerParameters) : Worker(context, 
 
             val channel = NotificationChannel(
                 channelId,
-                "Water Alarm Reminders",
+                "Full-Screen Water Alarms",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Alarm-style hydration alerts"
+                description = "Full-screen hydration alarms"
                 enableVibration(true)
-                vibrationPattern = longArrayOf(0, 400, 200, 400)
+                vibrationPattern = longArrayOf(0, 500, 200, 500)
                 setSound(alarmSound, audioAttr)
                 lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
             }
             manager.createNotificationChannel(channel)
         }
-
-        val openAppIntent = Intent(applicationContext, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            applicationContext,
-            0,
-            openAppIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
 
         val prefs = applicationContext.getSharedPreferences("hydro_prefs", Context.MODE_PRIVATE)
         val name = prefs.getString("username", "")?.trim().orEmpty()
@@ -68,6 +59,20 @@ class WaterWorker(context: Context, params: WorkerParameters) : Worker(context, 
         val title = if (isTrial) "Trial Alarm: Drink Water!" else "Drink Water! It's time"
         val aptMessage = getAptMessageForHour(name, consumed, goal)
 
+        val alarmIntent = Intent(applicationContext, AlarmActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra("alarm_title", title)
+            putExtra("alarm_message", aptMessage)
+            putExtra("is_trial", isTrial)
+        }
+
+        val fullScreenPendingIntent = PendingIntent.getActivity(
+            applicationContext,
+            if (isTrial) 2 else 1,
+            alarmIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val notification = NotificationCompat.Builder(applicationContext, channelId)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(title)
@@ -75,14 +80,21 @@ class WaterWorker(context: Context, params: WorkerParameters) : Worker(context, 
             .setStyle(NotificationCompat.BigTextStyle().bigText(aptMessage))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setSound(alarmSound)
-            .setVibrate(longArrayOf(0, 400, 200, 400))
-            .setContentIntent(pendingIntent)
-            .setFullScreenIntent(pendingIntent, true)
+            .setVibrate(longArrayOf(0, 500, 200, 500))
+            .setContentIntent(fullScreenPendingIntent)
+            .setFullScreenIntent(fullScreenPendingIntent, true)
             .setAutoCancel(true)
             .build()
 
         manager.notify(if (isTrial) 102 else 101, notification)
+
+        // Attempt direct launch when allowed
+        try {
+            applicationContext.startActivity(alarmIntent)
+        } catch (_: Exception) {
+        }
     }
 
     private fun getAptMessageForHour(name: String, consumed: Int, goal: Int): String {
