@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#181818"
+    android:background="#141916"
     android:gravity="center"
     android:orientation="vertical"
     android:padding="12dp">
@@ -11,19 +11,33 @@
         android:id="@+id/appwidget_text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
         android:text="0 / 3000 mL"
         android:textColor="#FFFFFF"
-        android:textSize="16sp"
+        android:textSize="15sp"
         android:textStyle="bold" />
+
+    <ProgressBar
+        android:id="@+id/appwidget_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:layout_marginTop="6dp"
+        android:max="3000"
+        android:progress="0"
+        android:progressBackgroundTint="#2A2F2C"
+        android:progressTint="#1DB954" />
 
     <Button
         android:id="@+id/btn_widget_drink"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_height="38dp"
+        android:layout_marginTop="8dp"
         android:backgroundTint="#1DB954"
+        android:paddingHorizontal="16dp"
         android:text="+ 250 mL"
         android:textColor="#000000"
+        android:textSize="12sp"
         android:textStyle="bold" />
 
 </LinearLayout>
