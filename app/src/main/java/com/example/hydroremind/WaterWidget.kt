@@ -7,6 +7,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class WaterWidget : AppWidgetProvider() {
 
@@ -27,10 +30,12 @@ class WaterWidget : AppWidgetProvider() {
             appWidgetId: Int
         ) {
             val prefs = context.getSharedPreferences("hydro_prefs", Context.MODE_PRIVATE)
-            val consumed = prefs.getInt("consumed_ml", 0)
+            val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+            val consumed = prefs.getInt("consumed_$todayKey", prefs.getInt("consumed_ml", 0))
+            val goal = prefs.getInt("goal_ml", 3000)
 
             val views = RemoteViews(context.packageName, R.layout.water_widget)
-            views.setTextViewText(R.id.appwidget_text, "$consumed / 2000 mL")
+            views.setTextViewText(R.id.appwidget_text, "$consumed / $goal mL")
 
             val drinkIntent = Intent(context, WaterWidget::class.java).apply {
                 action = ACTION_DRINK
@@ -61,8 +66,12 @@ class WaterWidget : AppWidgetProvider() {
         super.onReceive(context, intent)
         if (intent.action == ACTION_DRINK) {
             val prefs = context.getSharedPreferences("hydro_prefs", Context.MODE_PRIVATE)
-            val current = prefs.getInt("consumed_ml", 0)
-            prefs.edit().putInt("consumed_ml", current + 250).apply()
+            val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+            val current = prefs.getInt("consumed_$todayKey", prefs.getInt("consumed_ml", 0)) + 250
+            prefs.edit()
+                .putInt("consumed_$todayKey", current)
+                .putInt("consumed_ml", current)
+                .apply()
             updateAllWidgets(context)
         }
     }
