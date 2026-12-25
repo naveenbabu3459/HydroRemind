@@ -11,7 +11,7 @@
         android:id="@+id/appwidget_text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="0 / 2000 mL"
+        android:text="0 / 3000 mL"
         android:textColor="#FFFFFF"
         android:textSize="16sp"
         android:textStyle="bold" />
@@ -21,6 +21,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:text="+ 250 mL" />
+        android:backgroundTint="#FFFFFF"
+        android:text="+ 250 mL"
+        android:textColor="#0284C7"
+        android:textStyle="bold" />
 
 </LinearLayout>
