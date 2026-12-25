@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F0F9FF"
+    android:background="#121212"
     android:fillViewport="true">
 
     <LinearLayout
@@ -17,8 +17,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="HydroRemind"
-            android:textColor="#0284C7"
-            android:textSize="26sp"
+            android:textColor="#FFFFFF"
+            android:textSize="28sp"
             android:textStyle="bold" />
 
         <TextView
@@ -27,69 +27,15 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="Date: -- | Start: --"
-            android:textColor="#475569"
+            android:textColor="#B3B3B3"
             android:textSize="13sp" />
 
-        <!-- Profile & ICMR-NIN Goal Card -->
+        <!-- Now Tracking Hero Card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="#FFFFFF"
-            android:elevation="2dp"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Profile &amp; Daily Target (ICMR-NIN)"
-                android:textColor="#0F172A"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <EditText
-                android:id="@+id/et_username"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="8dp"
-                android:hint="Enter your name"
-                android:inputType="textPersonName"
-                android:textColor="#0F172A"
-                android:textSize="15sp" />
-
-            <Spinner
-                android:id="@+id/spinner_profile"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="6dp" />
-
-            <TextView
-                android:id="@+id/tv_guideline_note"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="General Indian Adults: 2.5–3 L plain water (total fluids ~3.2–3.7 L men, 2.1–2.7 L women)."
-                android:textColor="#64748B"
-                android:textSize="12sp" />
-
-            <Button
-                android:id="@+id/btn_save_profile"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:backgroundTint="#0284C7"
-                android:text="Save Profile &amp; Goal"
-                android:textColor="#FFFFFF" />
-        </LinearLayout>
-
-        <!-- Tracker Card -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="#FFFFFF"
-            android:elevation="2dp"
+            android:layout_marginTop="18dp"
+            android:background="#181818"
             android:orientation="vertical"
             android:padding="20dp">
 
@@ -97,9 +43,9 @@
                 android:id="@+id/tv_tracker_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Daily Hydration Tracker"
-                android:textColor="#334155"
-                android:textSize="14sp"
+                android:text="DAILY HYDRATION"
+                android:textColor="#1DB954"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -108,76 +54,136 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:text="0 / 3000 mL"
-                android:textColor="#0F172A"
-                android:textSize="32sp"
+                android:textColor="#FFFFFF"
+                android:textSize="34sp"
                 android:textStyle="bold" />
 
             <ProgressBar
                 android:id="@+id/progress_water"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
-                android:layout_height="14dp"
-                android:layout_marginTop="12dp"
+                android:layout_height="10dp"
+                android:layout_marginTop="14dp"
                 android:max="3000"
                 android:progress="0"
-                android:progressTint="#0284C7" />
+                android:progressBackgroundTint="#404040"
+                android:progressTint="#1DB954" />
 
             <TextView
                 android:id="@+id/tv_percent"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="0% of daily goal • ~0 glasses (250 mL)"
-                android:textColor="#64748B"
+                android:layout_marginTop="8dp"
+                android:text="0% of goal • ~0 glasses (250 mL)"
+                android:textColor="#B3B3B3"
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- Quick Log Buttons -->
+        <!-- Quick Log Pills -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:text="Quick Log"
-            android:textColor="#0F172A"
+            android:layout_marginTop="20dp"
+            android:text="Quick Add"
+            android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
             android:orientation="horizontal"
             android:weightSum="3">
 
             <Button
                 android:id="@+id/btn_150"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="48dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
-                android:backgroundTint="#0284C7"
+                android:backgroundTint="#1DB954"
                 android:text="+150 mL"
-                android:textColor="#FFFFFF" />
+                android:textColor="#000000"
+                android:textStyle="bold" />
 
             <Button
                 android:id="@+id/btn_250"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="48dp"
                 android:layout_marginHorizontal="3dp"
                 android:layout_weight="1"
-                android:backgroundTint="#0369A1"
+                android:backgroundTint="#1DB954"
                 android:text="+250 mL"
-                android:textColor="#FFFFFF" />
+                android:textColor="#000000"
+                android:textStyle="bold" />
 
             <Button
                 android:id="@+id/btn_500"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="48dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:backgroundTint="#075985"
+                android:backgroundTint="#1DB954"
                 android:text="+500 mL"
-                android:textColor="#FFFFFF" />
+                android:textColor="#000000"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Profile & ICMR-NIN Goal Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="#181818"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Profile &amp; Daily Target (ICMR-NIN)"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/et_username"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="#1DB954"
+                android:hint="Enter your name"
+                android:inputType="textPersonName"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#737373"
+                android:textSize="15sp" />
+
+            <Spinner
+                android:id="@+id/spinner_profile"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="6dp"
+                android:backgroundTint="#1DB954" />
+
+            <TextView
+                android:id="@+id/tv_guideline_note"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="ICMR-NIN: 2.5–3 L plain water (total fluids ~3.2–3.7 L men, 2.1–2.7 L women)."
+                android:textColor="#B3B3B3"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btn_save_profile"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:backgroundTint="#282828"
+                android:text="Save Profile &amp; Goal"
+                android:textColor="#FFFFFF"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <!-- Schedule Settings Card -->
@@ -185,17 +191,16 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:background="#FFFFFF"
-            android:elevation="2dp"
+            android:background="#181818"
             android:orientation="vertical"
             android:padding="16dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Date, Time &amp; Reminders"
-                android:textColor="#0F172A"
-                android:textSize="16sp"
+                android:text="Date, Time &amp; Alarm Schedule"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -208,47 +213,50 @@
                 <Button
                     android:id="@+id/btn_pick_date"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="48dp"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:backgroundTint="#E2E8F0"
+                    android:backgroundTint="#282828"
                     android:text="Adjust Date"
-                    android:textColor="#0F172A" />
+                    android:textColor="#FFFFFF" />
 
                 <Button
                     android:id="@+id/btn_pick_time"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="48dp"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
-                    android:backgroundTint="#E2E8F0"
+                    android:backgroundTint="#282828"
                     android:text="Adjust Time"
-                    android:textColor="#0F172A" />
+                    android:textColor="#FFFFFF" />
             </LinearLayout>
 
             <Spinner
                 android:id="@+id/spinner_interval"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
-                android:layout_marginTop="8dp" />
+                android:layout_marginTop="8dp"
+                android:backgroundTint="#1DB954" />
 
             <Button
                 android:id="@+id/btn_save_schedule"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:backgroundTint="#0EA5E9"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="#1DB954"
                 android:text="Apply Schedule"
-                android:textColor="#FFFFFF" />
+                android:textColor="#000000"
+                android:textStyle="bold" />
 
             <Button
                 android:id="@+id/btn_trial_5min"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="48dp"
                 android:layout_marginTop="8dp"
-                android:backgroundTint="#F59E0B"
-                android:text="Test Alarm in 5 Minutes (Trial)"
-                android:textColor="#FFFFFF" />
+                android:backgroundTint="#282828"
+                android:text="Test Full-Screen Alarm (5 Min Trial)"
+                android:textColor="#1DB954"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <!-- History Log Card -->
@@ -256,8 +264,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:background="#FFFFFF"
-            android:elevation="2dp"
+            android:background="#181818"
             android:orientation="vertical"
             android:padding="16dp">
 
@@ -265,8 +272,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Selected Day Log"
-                android:textColor="#0F172A"
-                android:textSize="16sp"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -274,20 +281,20 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:lineSpacingExtra="4dp"
+                android:lineSpacingExtra="5dp"
                 android:text="No entries logged for this date."
-                android:textColor="#475569"
+                android:textColor="#B3B3B3"
                 android:textSize="14sp" />
         </LinearLayout>
 
         <Button
             android:id="@+id/btn_reset"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="48dp"
             android:layout_marginTop="16dp"
-            android:backgroundTint="#CBD5E1"
+            android:backgroundTint="#282828"
             android:text="Reset Selected Day"
-            android:textColor="#0F172A" />
+            android:textColor="#B3B3B3" />
 
     </LinearLayout>
 </ScrollView>
