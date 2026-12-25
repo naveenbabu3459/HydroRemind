@@ -1,31 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000"
-    android:gravity="center"
-    android:orientation="vertical">
+    android:background="#000000">
 
-    <ImageView
-        android:id="@+id/iv_splash_logo"
+    <!-- Wave Ring 1 -->
+    <View
+        android:id="@+id/wave_1"
         android:layout_width="112dp"
         android:layout_height="112dp"
+        android:layout_gravity="center"
         android:alpha="0"
-        android:scaleX="0.7"
-        android:scaleY="0.7"
+        android:background="@drawable/ripple_ring" />
+
+    <!-- Wave Ring 2 -->
+    <View
+        android:id="@+id/wave_2"
+        android:layout_width="112dp"
+        android:layout_height="112dp"
+        android:layout_gravity="center"
+        android:alpha="0"
+        android:background="@drawable/ripple_ring" />
+
+    <!-- Wave Ring 3 -->
+    <View
+        android:id="@+id/wave_3"
+        android:layout_width="112dp"
+        android:layout_height="112dp"
+        android:layout_gravity="center"
+        android:alpha="0"
+        android:background="@drawable/ripple_ring" />
+
+    <!-- Water Drop Logo -->
+    <ImageView
+        android:id="@+id/iv_splash_logo"
+        android:layout_width="104dp"
+        android:layout_height="104dp"
+        android:layout_gravity="center"
+        android:alpha="0"
+        android:translationY="-140dp"
         android:src="@drawable/ic_hydro_logo" />
 
+    <!-- Brand Wordmark -->
     <TextView
         android:id="@+id/tv_splash_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_gravity="center"
+        android:layout_marginTop="96dp"
         android:alpha="0"
-        android:fontFamily="sans-serif-medium"
+        android:fontFamily="sans-serif-black"
         android:letterSpacing="0.06"
         android:text="HydroRemind"
         android:textColor="#FFFFFF"
-        android:textSize="26sp"
-        android:textStyle="bold" />
+        android:textSize="26sp" />
 
-</LinearLayout>
+    <TextView
+        android:id="@+id/tv_splash_tagline"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginTop="126dp"
+        android:alpha="0"
+        android:fontFamily="sans-serif"
+        android:text="Smart hydration, right on time"
+        android:textColor="#B3B3B3"
+        android:textSize="13sp" />
+
+</FrameLayout>
