@@ -36,6 +36,7 @@ class WaterWidget : AppWidgetProvider() {
 
             val views = RemoteViews(context.packageName, R.layout.water_widget)
             views.setTextViewText(R.id.appwidget_text, "$consumed / $goal mL")
+            views.setProgressBar(R.id.appwidget_progress, goal, consumed.coerceAtMost(goal), false)
 
             val drinkIntent = Intent(context, WaterWidget::class.java).apply {
                 action = ACTION_DRINK
@@ -71,6 +72,7 @@ class WaterWidget : AppWidgetProvider() {
             prefs.edit()
                 .putInt("consumed_$todayKey", current)
                 .putInt("consumed_ml", current)
+                .putInt("last_added_ml", 250)
                 .apply()
             updateAllWidgets(context)
         }
