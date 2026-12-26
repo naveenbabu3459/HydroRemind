@@ -25,6 +25,15 @@ class AlarmActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Secondary safety guard: close immediately if triggered during sleep hours
+        if (WaterWorker.isInSleepWindow(this)) {
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.cancel(101)
+            manager.cancel(102)
+            finish()
+            return
+        }
+
         // Show over lock screen and turn screen on
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
