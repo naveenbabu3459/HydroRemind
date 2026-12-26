@@ -19,6 +19,11 @@ import java.util.Locale
 class WaterWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
 
     override fun doWork(): Result {
+        // Strictly block ALL alarms (regular, snooze, and trial) during sleep hours
+        if (isInSleepWindow(applicationContext)) {
+            return Result.success()
+        }
+
         val isTrial = inputData.getBoolean("is_trial", false)
         showAlarmPopup(isTrial)
         return Result.success()
@@ -90,7 +95,6 @@ class WaterWorker(context: Context, params: WorkerParameters) : Worker(context, 
 
         manager.notify(if (isTrial) 102 else 101, notification)
 
-        // Attempt direct launch when allowed
         try {
             applicationContext.startActivity(alarmIntent)
         } catch (_: Exception) {
@@ -112,5 +116,28 @@ class WaterWorker(context: Context, params: WorkerParameters) : Worker(context, 
         }
 
         return "${prefix}$timeMsg ($consumed / $goal mL today)"
+    }
+
+    companion object {
+        fun isInSleepWindow(context: Context): Boolean {
+            val prefs = context.getSharedPreferences("hydro_prefs", Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("sleep_enabled", true)) return false
+
+            val startHour = prefs.getInt("sleep_start_hour", 22)
+            val startMin = prefs.getInt("sleep_start_min", 30)
+            val endHour = prefs.getInt("sleep_end_hour", 6)
+            val endMin = prefs.getInt("sleep_end_min", 30)
+
+            val now = Calendar.getInstance()
+            val nowTotal = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+            val startTotal = startHour * 60 + startMin
+            val endTotal = endHour * 60 + endMin
+
+            return when {
+                startTotal == endTotal -> false
+                startTotal < endTotal -> nowTotal in startTotal until endTotal
+                else -> nowTotal >= startTotal || nowTotal < endTotal
+            }
+        }
     }
 }
