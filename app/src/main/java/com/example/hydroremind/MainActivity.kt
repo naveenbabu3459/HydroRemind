@@ -14,7 +14,6 @@ import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
@@ -43,13 +42,14 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var tvGreeting: TextView
     private lateinit var tvDateTime: TextView
+    private lateinit var tvTrackerBadge: TextView
     private lateinit var tvStatus: TextView
     private lateinit var tvPercent: TextView
     private lateinit var tvHistoryTitle: TextView
     private lateinit var tvHistory: TextView
     private lateinit var tvUserLockNote: TextView
     private lateinit var tvSleepWindow: TextView
-    private lateinit var progressBar: ProgressBar
+    private lateinit var liquidTank: LiquidFillView
     private lateinit var etUsername: EditText
     private lateinit var etCustomMl: EditText
     private lateinit var spinnerProfile: Spinner
@@ -78,13 +78,14 @@ class MainActivity : AppCompatActivity() {
 
         tvGreeting = findViewById(R.id.tv_greeting)
         tvDateTime = findViewById(R.id.tv_date_time)
+        tvTrackerBadge = findViewById(R.id.tv_tracker_badge)
         tvStatus = findViewById(R.id.tv_status)
         tvPercent = findViewById(R.id.tv_percent)
         tvHistoryTitle = findViewById(R.id.tv_history_title)
         tvHistory = findViewById(R.id.tv_history)
         tvUserLockNote = findViewById(R.id.tv_user_lock_note)
         tvSleepWindow = findViewById(R.id.tv_sleep_window)
-        progressBar = findViewById(R.id.progress_water)
+        liquidTank = findViewById(R.id.liquid_tank)
         etUsername = findViewById(R.id.et_username)
         etCustomMl = findViewById(R.id.et_custom_ml)
         spinnerProfile = findViewById(R.id.spinner_profile)
@@ -258,6 +259,33 @@ class MainActivity : AppCompatActivity() {
         navHistory.setTextColor(if (index == 2) active else inactive)
     }
 
+    private fun getEffectiveTodayGoal(baseGoalMl: Int): Pair<Int, String> {
+        val prefs = getSharedPreferences("hydro_prefs", Context.MODE_PRIVATE)
+        val todayKey = getTodayKey()
+        val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+
+        // Save first-launch timestamp once
+        var firstStartMs = prefs.getLong("first_start_ms", -1L)
+        if (firstStartMs <= 0L) {
+            firstStartMs = System.currentTimeMillis()
+            prefs.edit().putLong("first_start_ms", firstStartMs).apply()
+        }
+
+        val firstStartDayKey = fmt.format(Date(firstStartMs))
+        return if (firstStartDayKey == todayKey) {
+            val startCal = Calendar.getInstance().apply { timeInMillis = firstStartMs }
+            val startMinutesOfDay = startCal.get(Calendar.HOUR_OF_DAY) * 60 + startCal.get(Calendar.MINUTE)
+            val remainingMinutes = (1440 - startMinutesOfDay).coerceAtLeast(1)
+            val remainingHours = (remainingMinutes / 60f)
+            val prorated = ((baseGoalMl * (remainingMinutes / 1440f)).toInt() / 50) * 50
+            val finalGoal = prorated.coerceAtLeast(250)
+            val hrsLabel = String.format(Locale.getDefault(), "%.1f", remainingHours)
+            Pair(finalGoal, "PRO-RATED TODAY (~${hrsLabel}h left)")
+        } else {
+            Pair(baseGoalMl, "TODAY'S HYDRATION")
+        }
+    }
+
     private fun renderWeeklyChart(goalMl: Int) {
         chartContainer.removeAllViews()
         val prefs = getSharedPreferences("hydro_prefs", Context.MODE_PRIVATE)
@@ -396,21 +424,22 @@ class MainActivity : AppCompatActivity() {
     private fun updateUI() {
         val prefs = getSharedPreferences("hydro_prefs", Context.MODE_PRIVATE)
         val name = prefs.getString("username", "") ?: ""
-        val goalMl = prefs.getInt("goal_ml", 3000)
+        val baseGoalMl = prefs.getInt("goal_ml", 3000)
         val interval = prefs.getInt("interval_min", 60)
 
         tvGreeting.text = if (name.isNotEmpty()) "Hi, $name" else "HydroRemind"
 
         val todayKey = getTodayKey()
+        val (effectiveGoalMl, badgeText) = getEffectiveTodayGoal(baseGoalMl)
         val todayConsumed = prefs.getInt("consumed_$todayKey", 0)
-        val percent = ((todayConsumed.toFloat() / goalMl) * 100).toInt().coerceAtMost(100)
+        val percent = ((todayConsumed.toFloat() / effectiveGoalMl) * 100).toInt().coerceAtMost(100)
         val glasses = todayConsumed / 250
 
         tvDateTime.text = "${SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date())} • Every ${interval}m"
-        tvStatus.text = "$todayConsumed / $goalMl mL"
-        progressBar.max = goalMl
-        progressBar.progress = todayConsumed.coerceAtMost(goalMl)
-        tvPercent.text = "$percent% of daily goal • ~$glasses glasses (250 mL)"
+        tvTrackerBadge.text = badgeText
+        tvStatus.text = "$todayConsumed / $effectiveGoalMl mL"
+        liquidTank.setProgress(todayConsumed, effectiveGoalMl)
+        tvPercent.text = "$percent% of today's goal • ~$glasses glasses (250 mL)"
 
         val sleepOn = prefs.getBoolean("sleep_enabled", true)
         val sH = prefs.getInt("sleep_start_hour", 22)
@@ -429,6 +458,6 @@ class MainActivity : AppCompatActivity() {
         val log = prefs.getString("log_$selectedKey", "") ?: ""
         tvHistory.text = if (log.isEmpty()) "No entries logged for this date." else log
 
-        renderWeeklyChart(goalMl)
+        renderWeeklyChart(effectiveGoalMl)
     }
 }
